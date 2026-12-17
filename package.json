@@ -12,11 +12,13 @@
     "node": ">=18"
   },
   "dependencies": {
+    "cheerio": "^1.2.0",
     "cookie-parser": "^1.4.6",
     "dotenv": "^17.4.2",
     "express": "^4.21.0",
     "express-rate-limit": "^7.4.0",
     "jsonwebtoken": "^9.0.2",
-    "mongodb": "^7.5.0"
+    "mongodb": "^7.5.0",
+    "node-fetch": "^2.7.0"
   }
 }

@@ -595,6 +595,68 @@
         .status-rozglyad { background: #e5f0fa; color: #0066cc; }
         .status-pryynyato { background: #e8f8ec; color: #15803d; }
 
+        /* ---------- Новини громади ---------- */
+        .news-section { display: none; margin-top: 60px; }
+        .news-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 24px;
+            margin-top: 24px;
+        }
+        .news-card {
+            background: var(--canvas);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.04);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid rgba(0,0,0,0.02);
+            position: relative;
+            text-decoration: none;
+            color: inherit;
+        }
+        .news-card:hover { transform: translateY(-4px); box-shadow: 0 14px 40px rgba(0,0,0,0.08); }
+        .news-card .news-link { color: inherit; text-decoration: none; display: block; }
+        .news-card .news-title-override {
+            font-family: var(--font-display);
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.3;
+            color: var(--ink);
+            margin-bottom: 10px;
+        }
+        .news-card .date-text { font-size: 12px; color: var(--ink-muted-48); font-weight: 500; }
+        .news-card .news-read {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px dashed var(--divider-soft);
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--primary);
+            width: 100%;
+        }
+        .news-card .news-read svg { width: 14px; height: 14px; fill: currentColor; transition: transform 0.2s ease; }
+        .news-card:hover .news-read svg { transform: translateX(3px); }
+        .news-status .news-loading { text-align: center; color: var(--ink-muted-48); font-size: 15px; padding: 40px 0; }
+        .news-source-line {
+            text-align: center;
+            color: var(--ink-muted-48);
+            font-size: 13px;
+            margin-top: 32px;
+        }
+        .news-source-line a { color: var(--primary); text-decoration: none; font-weight: 500; }
+        .news-source-line a:hover { text-decoration: underline; }
+        [data-theme="dark"] .news-card { border-color: rgba(255,255,255,0.05); box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+        [data-theme="dark"] .news-card:hover { box-shadow: 0 14px 40px rgba(0,0,0,0.55); }
+        @media (max-width: 860px) {
+            .news-grid { grid-template-columns: 1fr; gap: 16px; }
+        }
+
         .heart-btn {
             display: flex;
             align-items: center;
@@ -922,6 +984,7 @@
         
         <nav class="header-nav">
             <a href="#" class="active">Головна</a>
+            <a href="#" onclick="showNews(event)">Новини громади</a>
             <a href="https://www.instagram.com/sor26.berezne/?utm_source=ig_web_button_share_sheet" target="_blank" rel="noopener noreferrer">Про проєкт</a>
             <a href="#" id="adminNavLink" onclick="handleAdminClick(event)">Вхід для адміна</a>
         </nav>
@@ -989,6 +1052,25 @@
             <!-- Ідеї будуть згенеровані тут через JS -->
         </div>
     </main>
+
+    <section id="newsSection" class="news-section" aria-labelledby="newsSectionTitle">
+        <div class="container">
+            <div class="hero-section">
+                <h2 class="page-title news-title" id="newsSectionTitle">Новини Березнівської громади</h2>
+                <p class="intro-text">Слідкуйте за останніми подіями та повідомленнями нашого містеча</p>
+                <div class="hero-separator"></div>
+            </div>
+
+            <div id="newsStatus" class="news-status">
+                <p class="news-loading">Завантаження новин…</p>
+                <button id="refreshNewsBtn" style="margin-top: 12px; background: var(--primary); color: white; border: none; border-radius: 980px; padding: 8px 18px; font-size: 14px; font-weight: 500; cursor: pointer;">Оновити новини</button>
+            </div>
+
+            <div id="newsGrid" class="news-grid">
+                <!-- Новини будуть згенеровані тут через JS -->
+            </div>
+        </div>
+    </section>
 
     <footer class="site-footer">
         <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
@@ -1489,6 +1571,113 @@
         init();
         applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
         window.requestAnimationFrame(() => setSortType('newest'));
+
+        // ================= Новини громади =================
+        let newsShown = false;
+
+        async function showNews(e) {
+            if (e) e.preventDefault();
+            const grid = document.getElementById('newsGrid');
+            const status = document.getElementById('newsStatus');
+            const section = document.getElementById('newsSection');
+            if (!grid || !status || !section) return;
+
+            // Показуємо розділ і прокручуємо до нього
+            section.style.display = 'block';
+            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            if (newsShown) return;
+            newsShown = true;
+
+            status.innerHTML = `<p class="news-loading">Завантаження новин з сайту міськради…</p>`;
+            const refreshBtn = document.getElementById('refreshNewsBtn');
+            if (refreshBtn) refreshBtn.style.display = 'inline-flex';
+            grid.innerHTML = '';
+
+            try {
+                const r = await fetch('/api/news?refresh=1');
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                const d = await r.json();
+                status.innerHTML = '';
+                if (!d.items || d.items.length === 0) {
+                    grid.innerHTML = `<p class="empty-state">Наразі новин немає. Спробуйте пізніше.</p>`;
+                    return;
+                }
+                renderNewsGrid(d.items);
+                if (d.sourceUrl) {
+                    status.innerHTML =
+                        `<div class="news-source-line">Джерело: <a href="${escapeHTML(d.sourceUrl)}" target="_blank" rel="noopener noreferrer">Березнівська міська рада</a></div>`;
+                }
+            } catch (err) {
+                console.error(err);
+                status.innerHTML = '';
+                grid.innerHTML = `<p class="empty-state">Не вдалося завантажити новини. Спробуйте оновити сторінку.</p>`;
+            }
+        }
+        window.showNews = showNews;
+
+        // Обробник кнопки «Оновити новини»
+        const refreshBtn = document.getElementById('refreshNewsBtn');
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', async () => {
+                const grid = document.getElementById('newsGrid');
+                const status = document.getElementById('newsStatus');
+                if (!grid || !status) return;
+                refreshBtn.disabled = true;
+                refreshBtn.textContent = 'Оновлення…';
+                status.innerHTML = '<p class="news-loading">Оновлення новин…</p>';
+                try {
+                    const r = await fetch('/api/news?refresh=1');
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    const d = await r.json();
+                    status.innerHTML = '';
+                    if (!d.items || d.items.length === 0) {
+                        grid.innerHTML = `<p class="empty-state">Наразі новин немає. Спробуйте пізніше.</p>`;
+                    } else {
+                        renderNewsGrid(d.items);
+                        if (d.sourceUrl) {
+                            status.innerHTML =
+                                `<div class="news-source-line">Джерело: <a href="${escapeHTML(d.sourceUrl)}" target="_blank" rel="noopener noreferrer">Березнівська міська рада</a></div>`;
+                        }
+                    }
+                } catch (err) {
+                    console.error(err);
+                    status.innerHTML = '';
+                    grid.innerHTML = `<p class="empty-state">Не вдалося оновити новини. Спробуйте пізніше.</p>`;
+                } finally {
+                    refreshBtn.disabled = false;
+                    refreshBtn.textContent = 'Оновити новини';
+                }
+            });
+        }
+
+        function renderNewsGrid(items) {
+            const grid = document.getElementById('newsGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            items.forEach((item, idx) => {
+                const conf = catConfig['Інше']; // новини мають нейтральний, але стильний вигляд
+                const card = document.createElement('div');
+                card.className = 'idea-card news-card card-enter';
+                card.style.animationDelay = (Math.min(idx, 14) * 45) + 'ms';
+                card.style.setProperty('--cat-color', conf.color);
+                card.style.setProperty('--cat-bg', conf.bg);
+
+                const datePart = item.dateStr ? `<span class="date-text">${escapeHTML(item.dateStr)}</span>` : '';
+                card.innerHTML = `
+                    <div class="card-top-border"></div>
+                    <a href="${escapeHTML(item.url)}" target="_blank" rel="noopener noreferrer" class="news-link">
+                        <h3 class="news-title-override">${escapeHTML(item.title)}</h3>
+                        ${datePart}
+                        <span class="news-read">
+                            Читати новину
+                            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        </span>
+                    </a>
+                `;
+                grid.appendChild(card);
+            });
+        }
     </script>
 </body>
 </html>

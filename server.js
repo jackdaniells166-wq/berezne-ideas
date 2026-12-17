@@ -9,6 +9,7 @@ const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
 const { connect } = require('./db');
+const { getNews } = require('./news');
 
 const app = express();
 app.set('trust proxy', 1); // коректний IP за проксі (Render)
@@ -115,6 +116,27 @@ function main() {
   // Легкий ендпоінт для моніторингу/«будильника»: завжди 200, не торкається бази.
   app.get('/healthz', (req, res) => {
     res.json({ ok: true, db: Boolean(ideas), uptime: Math.round(process.uptime()) });
+  });
+
+  // ================= Новини громади =================
+  // Витягуємо свіжі новини з офіційного сайту Березнівської міськради.
+  // Результат кешується в пам'яті (див. news.js), тому зовнішній сайт
+  // не опитується частіше, ніж раз на 10 хвилин незалежно від трафіку.
+  app.get('/api/news', async (req, res) => {
+    try {
+      const force = req.query.refresh === '1';
+      const data = await getNews(force);
+      res.json({
+        source: 'Березнівська міська рада',
+        sourceUrl: 'https://berezne-miskrada.gov.ua/news/',
+        fetchedAt: data.fetchedAt,
+        cached: data.cached,
+        items: data.items,
+      });
+    } catch (e) {
+      console.error('Помилка отримання новин:', e);
+      res.status(502).json({ error: 'Не вдалося отримати новини з сайту міськради' });
+    }
   });
 
   // ================= API =================
